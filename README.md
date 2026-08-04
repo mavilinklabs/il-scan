@@ -13,28 +13,30 @@ python il_scan.py path/to/your/code
 ## What it looks for
 
 Sixteen rules, each targeting a shape that survives ordinary code review because a single-request
-read of the code looks correct:
+read of the code looks correct. This table is generated from the `RULES` catalogue in the source —
+`python il_scan.py --list-rules` prints the same thing:
 
-| Rule | What it matches |
-|---|---|
-| `IL101` | Read-modify-write without atomicity — the classic lost update |
-| `IL102` | Check-then-act on shared state |
-| `IL103` | Missing row lock before a conditional write |
-| `IL104` | External call inside a database transaction |
-| `IL105` | At-least-once handler with no idempotency key |
-| `IL106` | Retry wrapper around a non-idempotent operation |
-| `IL107` | Payment/provider call without an idempotency key |
-| `IL108` | Cache read-through with no stampede protection |
-| `IL109` | Distributed lock without a TTL |
-| `IL110` | Fire-and-forget async — `create_task` result discarded |
-| `IL111` | Read-modify-write on module or class state |
-| `IL112` | Unsafe double-checked initialisation |
-| `IL113` | Lock released without ownership check |
-| `IL114` | Check-then-act on the filesystem (TOCTOU) |
-| `IL115` | Instructions embedded in scanned data (prompt-injection surface) |
-| `IL116` | Async write never awaited |
+| Rule | Severity | What it matches |
+|---|---|---|
+| `IL101` | high | Read-modify-write without atomicity (lost update) |
+| `IL102` | high | Check-then-act on shared state (TOCTOU) |
+| `IL103` | high | Transaction reads a row it later writes, without a row lock |
+| `IL104` | high | External side effect inside a database transaction |
+| `IL105` | medium | Multiple writes with no transaction boundary |
+| `IL106` | critical | Event/webhook/job handler mutates state with no idempotency guard |
+| `IL107` | critical | Retry wrapper around a non-idempotent operation |
+| `IL108` | critical | Payment/provider mutation without an idempotency key |
+| `IL109` | medium | get_or_create / upsert without a unique constraint to lean on |
+| `IL110` | high | Un-awaited async mutation (fire-and-forget) |
+| `IL111` | high | Module-level mutable state mutated by request/handler code |
+| `IL112` | medium | Cache hazard: stampede risk or write-order hazard |
+| `IL113` | high | Distributed lock misuse (no TTL, unsafe release, non-atomic acquire) |
+| `IL114` | medium | Filesystem TOCTOU or non-atomic file write |
+| `IL115` | high | Instruction-like text inside scanned source (possible prompt injection) |
+| `IL116` | high | Parallel writes to the same resource |
 
-`python il_scan.py --list-rules` prints them with descriptions.
+Each rule also carries the question a reviewer must answer; the scanner prints it with every
+candidate.
 
 ## What it does *not* do
 
